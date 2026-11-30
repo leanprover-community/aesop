@@ -45,7 +45,7 @@ def apply (mvarId : MVarId) (e : Expr) (md : TransparencyMode) :
 def exactFVar (goal : MVarId) (fvarId : FVarId) (md : TransparencyMode) :
     TacticBuilder := do
   let ident := mkIdent (← goal.withContext $ fvarId.getUserName)
-  let tac ← withAllTransparencySyntax md $ ← `(tactic| exact $ident)
+  let tac := withAllTransparencySyntax md $ ← `(tactic| exact $ident)
   return .unstructured tac
 
 def replace (preGoal postGoal : MVarId) (fvarId : FVarId) (type : Expr)
