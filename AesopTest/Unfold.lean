@@ -28,10 +28,10 @@ info: Try this:
     cases h with
     | inl val =>
       have fwd : False := Aesop.BuiltinRules.empty_false val
-      simp_all only
+      simp_all
     | inr val_1 =>
       have fwd : False := Aesop.BuiltinRules.empty_false val_1
-      simp_all only
+      simp_all
 -/
 #guard_msgs in
 example (h : WalkingCospan) : α := by
@@ -57,8 +57,8 @@ info: Try this:
     | inl val =>
       simp_all only
       apply PSum.inr
-      simp_all only
-    | inr val_1 => simp_all only
+      simp_all
+    | inr val_1 => simp_all
 -/
 #guard_msgs in
 example (h₁ : Foo) (h₂ : PSum Foo Bar) : PSum Bar Foo := by

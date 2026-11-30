@@ -30,8 +30,8 @@ example {A B : Prop} : if P then A else B := by
 info: Try this:
 
   [apply]     split at h
-    next h_1 => simp_all only [true_or]
-    next h_1 => simp_all only [or_true]
+    next h_1 => simp_all
+    next h_1 => simp_all
 -/
 #guard_msgs in
 example (h : if P then A else B) : A ∨ B := by
@@ -41,9 +41,9 @@ example (h : if P then A else B) : A ∨ B := by
 info: Try this:
 
   [apply]     split at h
-    next n => simp_all only [true_or]
-    next n => simp_all only [true_or, or_true]
-    next n_1 x x_1 => simp_all only [imp_false, or_true]
+    next n => simp_all
+    next n => simp_all
+    next n_1 x x_1 => simp_all
 -/
 #guard_msgs in
 theorem foo (n : Nat) (h : match n with | 0 => A | 1 => B | _ => C) :
