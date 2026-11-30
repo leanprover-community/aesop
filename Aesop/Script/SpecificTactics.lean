@@ -45,7 +45,7 @@ def apply (mvarId : MVarId) (e : Expr) (md : TransparencyMode) :
 def exactFVar (goal : MVarId) (fvarId : FVarId) (md : TransparencyMode) :
     TacticBuilder := do
   let ident := mkIdent (← goal.withContext $ fvarId.getUserName)
-  let tac := withAllTransparencySyntax md $ ← `(tactic| exact $ident)
+  let tac ← withAllTransparencySyntax md $ ← `(tactic| exact $ident)
   return .unstructured tac
 
 def replace (preGoal postGoal : MVarId) (fvarId : FVarId) (type : Expr)
@@ -168,6 +168,15 @@ def simpAllOrSimpAtStarOnly (simpAll : Bool) (inGoal : MVarId)
     TacticBuilder :=
   .unstructured <$>
     simpAllOrSimpAtStarOnlyStx simpAll inGoal configStx? usedTheorems
+
+/--
+An unsqueezed `simp_all` or `simp at *` (with `configStx?`, if any). Used as the
+preferred script form for terminal simp steps, following Mathlib's convention of not
+squeezing terminal simps.
+-/
+def simpAllOrSimpAtStarUnsqueezed (simpAll : Bool) (configStx? : Option Term) :
+    TacticBuilder :=
+  .unstructured <$> simpAllOrSimpAtStarStx simpAll configStx?
 
 private def isGlobalSimpTheorem (thms : SimpTheorems) (simprocs : Simprocs) : Origin → Bool
   | origin@(.decl decl) =>
