@@ -169,6 +169,15 @@ def simpAllOrSimpAtStarOnly (simpAll : Bool) (inGoal : MVarId)
   .unstructured <$>
     simpAllOrSimpAtStarOnlyStx simpAll inGoal configStx? usedTheorems
 
+/--
+An unsqueezed `simp_all` or `simp at *` (with `configStx?`, if any). Used as the
+preferred script form for terminal simp steps, following Mathlib's convention of not
+squeezing terminal simps.
+-/
+def simpAllOrSimpAtStarUnsqueezed (simpAll : Bool) (configStx? : Option Term) :
+    TacticBuilder :=
+  .unstructured <$> simpAllOrSimpAtStarStx simpAll configStx?
+
 private def isGlobalSimpTheorem (thms : SimpTheorems) (simprocs : Simprocs) : Origin → Bool
   | origin@(.decl decl) =>
     simprocs.simprocNames.contains decl ||

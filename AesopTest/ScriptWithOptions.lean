@@ -11,7 +11,7 @@ set_option aesop.check.all true
 /--
 info: Try this:
 
-  [apply]   simp_all (config := { }) only
+  [apply]   simp_all (config := { })
 -/
 #guard_msgs in
 example : True := by

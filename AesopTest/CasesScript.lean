@@ -21,14 +21,14 @@ info: Try this:
       cases h with
       | dummy p =>
         have fwd : False := Aesop.BuiltinRules.empty_false p
-        simp_all only
-      | and a b => simp_all only
+        simp_all
+      | and a b => simp_all
     ·
       cases h with
       | dummy p =>
         have fwd : False := Aesop.BuiltinRules.empty_false p
-        simp_all only
-      | and a b => simp_all only
+        simp_all
+      | and a b => simp_all
 -/
 #guard_msgs in
 example {α β} (h : FancyAnd α β) : α ∧ β := by
