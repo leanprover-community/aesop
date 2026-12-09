@@ -387,12 +387,15 @@ structure ClusterState where
 namespace ClusterState
 
 instance : Inhabited ClusterState where
-  default := by refine' {
+  default := {
     slots := #[]
+    conclusionDeps := default
+    variableMap := default
+    completeMatches := default
+    haveHypForEachSlot := default
     slotQueues := #[]
     slotQueues_size := by simp
-    ..
-  } <;> exact default
+  }
 
 instance : ToMessageData ClusterState where
   toMessageData cs :=
@@ -781,7 +784,7 @@ structure ForwardState where
 namespace ForwardState
 
 instance : EmptyCollection ForwardState where
-  emptyCollection := by refine' {..} <;> exact .empty
+  emptyCollection := by apply ForwardState.mk <;> exact .empty
 
 instance : ToMessageData ForwardState where
   toMessageData fs :=

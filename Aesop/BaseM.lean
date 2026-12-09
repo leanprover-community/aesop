@@ -25,7 +25,7 @@ structure BaseM.State where
   deriving Inhabited
 
 instance : EmptyCollection BaseM.State :=
-  ⟨by refine' { .. } <;> exact ∅⟩
+  ⟨by apply BaseM.State.mk <;> exact ∅⟩
 
 /-- Aesop's base monad. Contains no interesting data, only various caches and
 stats. -/
