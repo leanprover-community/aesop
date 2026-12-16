@@ -412,6 +412,10 @@ def GlobalRuleSet.erase (rs : GlobalRuleSet) (f : RuleFilter) :
     if SimpTheorems.containsDecl rs.simpTheorems decl then
       let simpTheorems := rs.simpTheorems.eraseCore (.decl decl (inv := false))
       return ({ rs with simpTheorems := simpTheorems }, true)
+  if let some decl := f.matchesSimproc? then
+    if rs.simprocs.simprocNames.contains decl then
+      let simprocs := rs.simprocs.erase decl
+      return ({ rs with simprocs := simprocs }, true)
   return (rs, anyErased)
 
 def LocalRuleSet.erase (rs : LocalRuleSet) (f : RuleFilter) :
@@ -440,8 +444,25 @@ def LocalRuleSet.erase (rs : LocalRuleSet) (f : RuleFilter) :
   let simpTheoremsArray := simpTheoremsArray'.fst
   let simpTheoremsArrayNonempty : 0 < simpTheoremsArray.size := by
     simp [simpTheoremsArray, simpTheoremsArray'.snd, rs.simpTheoremsArrayNonempty]
+  let mut simprocsArray' :
+      Σ' a : Array (Name × Simprocs), a.size = rs.simprocsArray.size :=
+    ⟨rs.simprocsArray, rfl⟩
+  if let some decl := f.matchesSimproc? then
+    for h : i in [:rs.simprocsArray.size] do
+      have i_valid : i < simprocsArray'.fst.size := by
+        simp_all +zetaDelta [Membership.mem, simprocsArray'.snd]
+      let (name, simprocs) := simprocsArray'.fst[i]
+      if simprocs.simprocNames.contains decl then
+        simprocsArray' :=
+          ⟨simprocsArray'.fst.set i (name, simprocs.erase decl),
+           by simp [simprocsArray'.snd, Array.size_set]⟩
+        anyErased := true
+  let simprocsArray := simprocsArray'.fst
+  let simprocsArrayNonempty : 0 < simprocsArray.size := by
+    simp [simprocsArray, simprocsArray'.snd, rs.simprocsArrayNonempty]
   let rs := { rs with
-    localNormSimpRules, simpTheoremsArray, simpTheoremsArrayNonempty
+    localNormSimpRules, simpTheoremsArray, simpTheoremsArrayNonempty,
+    simprocsArray, simprocsArrayNonempty
   }
   return (rs, anyErased)
 
