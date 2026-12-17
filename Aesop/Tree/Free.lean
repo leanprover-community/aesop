@@ -37,8 +37,8 @@ mutual
 end
 
 private def mkDummyRefs : BaseIO (GoalRef × MVarClusterRef) := do
-  let cref ← IO.mkRef $ by refine' MVarCluster.mk {..} <;> exact default
-  let gref ← IO.mkRef $ by refine' Goal.mk { parent := cref, .. } <;> exact default
+  let cref ← IO.mkRef $ by apply MVarCluster.mk {..} <;> exact default
+  let gref ← IO.mkRef $ by apply Goal.mk { parent := cref, .. } <;> exact default
   return (gref, cref)
 
 def GoalRef.free (gref : GoalRef) : BaseIO Unit := do

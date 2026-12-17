@@ -233,13 +233,13 @@ where
 
 
 def BaseRuleSet.empty : BaseRuleSet := by
-  refine' {..} <;> exact {}
+  apply BaseRuleSet.mk <;> exact {}
 
 instance : EmptyCollection BaseRuleSet :=
   ⟨.empty⟩
 
 def GlobalRuleSet.empty : GlobalRuleSet := by
-  refine' {..} <;> exact {}
+  apply GlobalRuleSet.mk <;> exact {}
 
 instance : EmptyCollection GlobalRuleSet :=
   ⟨.empty⟩

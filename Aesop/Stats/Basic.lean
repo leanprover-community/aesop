@@ -103,8 +103,18 @@ structure Stats where
 
 namespace Stats
 
-protected def empty : Stats := by
-  refine' { scriptGenerated := none, ruleStats := #[], goalStats := #[], .. } <;> exact 0
+protected def empty : Stats := {
+  total := 0
+  configParsing := 0
+  ruleSetConstruction := 0
+  search := 0
+  ruleSelection := 0
+  script := 0
+  forwardState := 0
+  scriptGenerated := none
+  ruleStats := #[]
+  goalStats := #[]
+}
 
 instance : EmptyCollection Stats :=
   ⟨Stats.empty⟩

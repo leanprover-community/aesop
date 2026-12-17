@@ -31,8 +31,8 @@ structure ForwardIndex where
 
 namespace ForwardIndex
 
-instance : EmptyCollection ForwardIndex := by
-  refine' ⟨{..}⟩ <;> exact {}
+instance : EmptyCollection ForwardIndex :=
+  ⟨by apply ForwardIndex.mk <;> exact {}⟩
 
 /-- Trace the rules contained in `idx` if `traceOpt` is enabled. -/
 protected def trace (traceOpt : TraceOption) (idx : ForwardIndex) : CoreM Unit := do
