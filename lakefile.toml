@@ -7,7 +7,7 @@ platformIndependent = true
 [[require]]
 name = "batteries"
 scope = "leanprover-community"
-rev = "bump/v4.38.0"
+rev = "v4.37.0"
 
 [[lean_lib]]
 name = "Aesop"
