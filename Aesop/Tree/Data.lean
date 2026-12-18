@@ -404,9 +404,17 @@ structure TreeSpec where
   introMVarCluster : MVarClusterData Goal Rapp → MVarCluster
   elimMVarCluster : MVarCluster → MVarClusterData Goal Rapp
 
-instance : Nonempty TreeSpec := by
-  refine' ⟨{ Goal := Unit, Rapp := Unit, MVarCluster := Unit, .. }⟩
-    <;> exact Classical.ofNonempty
+instance : Nonempty TreeSpec := ⟨{
+  Goal := Unit
+  Rapp := Unit
+  MVarCluster := Unit
+  introGoal := Classical.ofNonempty
+  elimGoal := Classical.ofNonempty
+  introRapp := Classical.ofNonempty
+  elimRapp := Classical.ofNonempty
+  introMVarCluster := Classical.ofNonempty
+  elimMVarCluster := Classical.ofNonempty
+}⟩
 
 unsafe def treeImpl : TreeSpec where
   Goal := GoalUnsafe
