@@ -8,7 +8,7 @@
    "rev": "8002ef06ee5effdaac88429206cffe6a99bd5bfc",
    "name": "batteries",
    "manifestFile": "lake-manifest.json",
-   "inputRev": "v4.38.0-rc1",
+   "inputRev": "bump/v4.39.0",
    "inherited": false,
    "configFile": "lakefile.toml"}],
  "name": "aesop",
