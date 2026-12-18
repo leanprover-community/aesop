@@ -217,7 +217,7 @@ info: Try this:
     simp_all only [and_self, implies_true, true_and]
     obtain ⟨left, right⟩ := fwd
     have fwd : δ₁ ∧ δ₂ := r₂ a
-    simp_all only [and_self, implies_true]
+    simp_all
 -/
 #guard_msgs in
 example (a : α) (b : β) (r₁ : (a : α) → (b : β) → γ₁ ∧ γ₂)
