@@ -58,8 +58,14 @@ structure GoalDiff where
   deriving Inhabited
 
 private def hasUnknownFVar (e : Expr) : MetaM Bool := do
+  if ! e.hasFVar then
+    return false
   let lctx ← getLCtx
-  return e.hasAnyFVar (! lctx.contains ·)
+  -- Goal types can have a lot of sharing. Visit each shared subterm only once.
+  return Option.isSome <| e.findExt? fun e =>
+    if ! e.hasFVar then .done
+    else if e.isFVar && ! lctx.containsFVar e then .found
+    else .visit
 
 def isGoalDiffDefeqExpr (oldExpr newExpr : Expr) : MetaM Bool := do
   if ← hasUnknownFVar oldExpr then
