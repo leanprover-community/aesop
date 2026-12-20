@@ -10,7 +10,7 @@ public import Aesop.RuleSet
 import Aesop.Frontend.Extension
 public meta import Batteries.Linter.UnreachableTactic
 import Lean.Elab.SyntheticMVars
-import Lean.Meta.Eval
+import Lean.Elab.ConfigEval
 
 public section
 
@@ -69,23 +69,34 @@ meta initialize do
 
 end Parser
 
--- Inspired by declare_config_elab
-unsafe def elabConfigUnsafe (type : Name) (stx : Syntax) : TermElabM α :=
+section ConfigEval
+open Lean.Elab.ConfigEval
+
+/-
+Configuration values are evaluated with the expression interpreters of
+`Lean.Elab.ConfigEval` instead of `Meta.evalExpr'`. The latter compiles and
+runs an auxiliary definition in the current module, which is impossible when
+the calling module is built with `meta.restrict`.
+-/
+private local ensure_eval_expr_instance Aesop.Options
+private local ensure_eval_expr_instance Simp.Config
+private local ensure_eval_expr_instance Simp.ConfigCtx
+
+private def elabConfig [EvalExpr α] (stx : Syntax) : TermElabM α :=
   withRef stx do
-    let e ← withoutModifyingStateWithInfoAndMessages <| withLCtx {} {} <| withSaveInfoContext <| Term.withSynthesize <| withoutErrToSorry do
-      let e ← Term.elabTermEnsuringType stx (Lean.mkConst type)
-      Term.synthesizeSyntheticMVarsNoPostponing
-      instantiateMVars e
-    evalExpr' α type e
+    withoutModifyingStateWithInfoAndMessages <| withLCtx {} {} <| withSaveInfoContext <| withoutErrToSorry do
+      evalExprWithElab ⟨stx⟩
 
 def elabOptions : Syntax → TermElabM Aesop.Options :=
-  unsafe elabConfigUnsafe ``Aesop.Options
+  elabConfig
 
 def elabSimpConfig : Syntax → TermElabM Simp.Config :=
-  unsafe elabConfigUnsafe ``Simp.Config
+  elabConfig
 
 def elabSimpConfigCtx : Syntax → TermElabM Simp.ConfigCtx :=
-  unsafe elabConfigUnsafe ``Simp.ConfigCtx
+  elabConfig
+
+end ConfigEval
 
 structure TacticConfig where
   additionalRules : Array RuleExpr
