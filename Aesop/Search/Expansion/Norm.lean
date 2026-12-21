@@ -176,9 +176,22 @@ def mkNormSimpScriptStep
     TacticBuilder.simpAllOrSimpAtStarOnly (simpAll := ctx.useHyps) preGoal
       ctx.configStx? usedTheorems
   let tacticBuilders :=
-    if (← read).options.useDefaultSimpSet then
+    match (← read).options.useDefaultSimpSet, postGoal? with
+    | true, none =>
+      -- Terminal simp: the goal was closed, so the normal form is irrelevant.
+      -- Follow Mathlib's convention and prefer the unsqueezed form, which is more
+      -- stable under upstream simp-set changes. The candidate builders are tried
+      -- left to right and validated against the recorded post-state, so the
+      -- unsqueezed form is only used if plain `simp_all`/`simp at *` closes the
+      -- goal again (e.g. it is skipped when the proof used local simp rules).
+      #[TacticBuilder.simpAllOrSimpAtStarUnsqueezed (simpAll := ctx.useHyps)
+          ctx.configStx?,
+        simpOnlyBuilder, simpBuilder]
+    | true, some _ =>
       #[simpOnlyBuilder, simpBuilder]
-    else
+    | false, _ =>
+      -- With a custom simp set, an unsqueezed `simp` would silently use the
+      -- default simp set, so even terminal simps are squeezed.
       #[simpOnlyBuilder]
   return {
     postGoals := postGoal?.toArray
