@@ -148,7 +148,7 @@ def onBase (f : BaseRuleSet → BaseRuleSet × α) (rs : GlobalRuleSet) :
   rs.onBaseM (m := Id) f
 
 @[inline, always_inline]
-def modifyBaseM [Monad m] [Monad m] (f : BaseRuleSet → m BaseRuleSet)
+def modifyBaseM [Monad m] (f : BaseRuleSet → m BaseRuleSet)
     (rs : GlobalRuleSet) : m GlobalRuleSet :=
   (·.fst) <$> rs.onBaseM (λ rs => return (← f rs, ()))
 
@@ -298,7 +298,7 @@ def BaseRuleSet.merge (rs₁ rs₂ : BaseRuleSet) : BaseRuleSet where
     λ _ unfoldThm?₁ _ => unfoldThm?₁
   ruleNames :=
     rs₁.ruleNames.mergeWith rs₂.ruleNames λ _ ns₁ ns₂ =>
-      UnorderedArraySet.eqvRepeatedEntries ns₁ ns₂
+      ns₁ ++ ns₂
   erased :=
     -- Add the erased rules from `rs₁` to `init`, except those rules which are
     -- present (and not erased) in `rs₂`.
@@ -505,7 +505,7 @@ def applicableNormalizationRules (rs : LocalRuleSet) (fms : ForwardRuleMatches)
 
 def applicableUnsafeRulesWith (rs : LocalRuleSet) (fms : ForwardRuleMatches)
     (goal : MVarId) (include? : UnsafeRule → Bool) :
-    BaseM (Array (IndexMatchResult (UnsafeRule × α))) := do
+    BaseM (Array (IndexMatchResult UnsafeRule)) := do
   let opts ← getOptions
   let unsafeFwdRules := postprocessForwardMatchRules opts rs include? fms.unsafeRules
   let patInstMap ← rs.rulePatterns.getInGoal goal
@@ -514,12 +514,12 @@ def applicableUnsafeRulesWith (rs : LocalRuleSet) (fms : ForwardRuleMatches)
 
 @[inline, always_inline]
 def applicableUnsafeRules (rs : LocalRuleSet) (fms : ForwardRuleMatches)
-    (goal : MVarId) : BaseM (Array (IndexMatchResult (UnsafeRule × α))) :=
+    (goal : MVarId) : BaseM (Array (IndexMatchResult UnsafeRule)) :=
   rs.applicableUnsafeRulesWith fms goal (include? := λ _ => true)
 
 def applicableSafeRulesWith (rs : LocalRuleSet) (fms : ForwardRuleMatches)
     (goal : MVarId) (include? : SafeRule → Bool) :
-    BaseM (Array (IndexMatchResult (SafeRule × α))) := do
+    BaseM (Array (IndexMatchResult SafeRule)) := do
   let opts ← getOptions
   let safeFwdRules := postprocessForwardMatchRules opts rs include? fms.safeRules
   let patInstMap ← rs.rulePatterns.getInGoal goal
@@ -528,12 +528,13 @@ def applicableSafeRulesWith (rs : LocalRuleSet) (fms : ForwardRuleMatches)
 
 @[inline, always_inline]
 def applicableSafeRules (rs : LocalRuleSet) (fms : ForwardRuleMatches)
-    (goal : MVarId) : BaseM (Array (IndexMatchResult (SafeRule × α))) :=
+    (goal : MVarId) : BaseM (Array (IndexMatchResult SafeRule)) :=
   rs.applicableSafeRulesWith fms goal (include? := λ _ => true)
 
 def applicableForwardRulesWith (rs : LocalRuleSet) (e : Expr)
     (include? : ForwardRule → Bool) :
-    MetaM (Array (ForwardRule × PremiseIndex)) := do
+    MetaM (Array (ForwardRule × PremiseIndex)) :=
+  do
   withConstAesopTraceNode .forward (return m!"selected forward rules:") do
     let rules ← rs.forwardRules.get e
     let rules := rules.filter λ (rule, _) =>
@@ -562,7 +563,7 @@ private def postprocessPatSubstMap (rs : LocalRuleSet)
 
 def forwardRulePatternSubstsInExpr (rs : LocalRuleSet) (e : Expr) :
     BaseM (Array (ForwardRule × Substitution)) := do
-  withConstAesopTraceNode .forward (return m!"rule patterns in expr {e}") do
+  withConstAesopTraceNode .forward (return m!"rule patterns in expr {e}:") do
     let ms ← rs.rulePatterns.get e
     let ms := postprocessPatSubstMap rs ms
     aesop_trace[forward] do
@@ -572,7 +573,7 @@ def forwardRulePatternSubstsInExpr (rs : LocalRuleSet) (e : Expr) :
 
 def forwardRulePatternSubstsInLocalDecl (rs : LocalRuleSet) (ldecl : LocalDecl) :
     BaseM (Array (ForwardRule × Substitution)) := do
-  withConstAesopTraceNode .forward (return m!"rule patterns in hyp {ldecl.userName}") do
+  withConstAesopTraceNode .forward (return m!"rule patterns in hyp {ldecl.userName}:") do
     let ms ← rs.rulePatterns.getInLocalDecl ldecl
     let ms := postprocessPatSubstMap rs ms
     aesop_trace[forward] do
@@ -618,7 +619,7 @@ def mkLocalRuleSet (rss : Array (GlobalRuleSet × Name × Name))
       else
         Array.mkEmpty (rss.size + 1) |>.push ((`_, {}))
     simpTheoremsArrayNonempty := by split <;> simp
-    simprocsArrayNonempty := by simp
+    simprocsArrayNonempty := by split <;> simp
     localNormSimpRules := ∅
   }
   for (rs, simpExtName, simprocExtName) in rss do
