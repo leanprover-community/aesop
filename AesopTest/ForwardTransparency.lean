@@ -8,6 +8,8 @@ import Aesop
 
 set_option aesop.check.all true
 set_option aesop.smallErrorMessages true
+-- This file intentionally uses a slotless forward rule.
+set_option aesop.warn.constantForward false
 
 -- Forward rules always operate at reducible transparency.
 

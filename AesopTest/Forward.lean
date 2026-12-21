@@ -676,6 +676,9 @@ end Instance
 
 namespace ConstForwardRule
 
+-- This namespace intentionally uses a slotless forward rule.
+set_option aesop.warn.constantForward false
+
 axiom α : Type
 @[local aesop safe forward]
 axiom a : α
