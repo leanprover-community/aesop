@@ -86,6 +86,34 @@ example : RR (qProp ∧ pProp) := by
 
 end GlobalDirection
 
+section Erasure
+
+-- Erasing a simp rule by name removes it in both directions, mirroring core's
+-- `simp [-h]`, which erases a lemma regardless of the direction it was added
+-- with. Before erasure handled the `←` direction, both calls below failed with
+-- "'andCommIff' is not registered".
+
+-- A reverse simp rule added to the local rule set can be erased again, so the
+-- goal is no longer closable.
+/--
+error: Tactic `aesop` failed, made no progress
+-/
+#guard_msgs in
+example : RR (qProp ∧ pProp) := by
+  aesop (rule_sets := [-builtin,-default])
+    (add simp [← andCommIff], 90% apply rPQ) (erase simp [andCommIff])
+
+-- A reverse simp rule from a global rule set can be erased for a single call.
+-- (`← andCommIff` was registered in the default rule set above.)
+/--
+error: Tactic `aesop` failed, made no progress
+-/
+#guard_msgs in
+example : RR (qProp ∧ pProp) := by
+  aesop (rule_sets := [-builtin]) (erase simp [andCommIff]) (add 90% apply rPQ)
+
+end Erasure
+
 -- `←` is rejected for non-simp builders.
 /--
 error: aesop: ← is only supported for simp rules
