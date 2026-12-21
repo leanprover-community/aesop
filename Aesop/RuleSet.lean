@@ -148,7 +148,7 @@ def onBase (f : BaseRuleSet → BaseRuleSet × α) (rs : GlobalRuleSet) :
   rs.onBaseM (m := Id) f
 
 @[inline, always_inline]
-def modifyBaseM [Monad m] (f : BaseRuleSet → m BaseRuleSet)
+def modifyBaseM [Monad m] [Monad m] (f : BaseRuleSet → m BaseRuleSet)
     (rs : GlobalRuleSet) : m GlobalRuleSet :=
   (·.fst) <$> rs.onBaseM (λ rs => return (← f rs, ()))
 
@@ -233,13 +233,13 @@ where
 
 
 def BaseRuleSet.empty : BaseRuleSet := by
-  refine' {..} <;> exact {}
+  apply BaseRuleSet.mk <;> exact {}
 
 instance : EmptyCollection BaseRuleSet :=
   ⟨.empty⟩
 
 def GlobalRuleSet.empty : GlobalRuleSet := by
-  refine' {..} <;> exact {}
+  apply GlobalRuleSet.mk <;> exact {}
 
 instance : EmptyCollection GlobalRuleSet :=
   ⟨.empty⟩
@@ -298,7 +298,7 @@ def BaseRuleSet.merge (rs₁ rs₂ : BaseRuleSet) : BaseRuleSet where
     λ _ unfoldThm?₁ _ => unfoldThm?₁
   ruleNames :=
     rs₁.ruleNames.mergeWith rs₂.ruleNames λ _ ns₁ ns₂ =>
-      ns₁ ++ ns₂
+      UnorderedArraySet.eqvRepeatedEntries ns₁ ns₂
   erased :=
     -- Add the erased rules from `rs₁` to `init`, except those rules which are
     -- present (and not erased) in `rs₂`.
@@ -409,9 +409,20 @@ def GlobalRuleSet.erase (rs : GlobalRuleSet) (f : RuleFilter) :
     GlobalRuleSet × Bool := Id.run do
   let (rs, anyErased) := rs.onBase (·.erase f)
   if let some decl := f.matchesSimpTheorem? then
-    if SimpTheorems.containsDecl rs.simpTheorems decl then
-      let simpTheorems := rs.simpTheorems.eraseCore (.decl decl (inv := false))
-      return ({ rs with simpTheorems := simpTheorems }, true)
+    -- Erase both the forward and the reverse (`←`) direction, mirroring core's
+    -- `SimpTheorems.erase`, which also erases the converse (cf. its handling
+    -- of `attribute [-simp]` after `attribute [simp ←]`).
+    let fwd : Origin := .decl decl (inv := false)
+    let bwd : Origin := .decl decl (inv := true)
+    let eraseFwd := SimpTheorems.containsDecl rs.simpTheorems decl
+    let eraseBwd := rs.simpTheorems.isLemma bwd
+    if eraseFwd || eraseBwd then
+      let mut simpTheorems := rs.simpTheorems
+      if eraseFwd then
+        simpTheorems := simpTheorems.eraseCore fwd
+      if eraseBwd then
+        simpTheorems := simpTheorems.eraseCore bwd
+      return ({ rs with simpTheorems }, true)
   return (rs, anyErased)
 
 def LocalRuleSet.erase (rs : LocalRuleSet) (f : RuleFilter) :
@@ -430,11 +441,19 @@ def LocalRuleSet.erase (rs : LocalRuleSet) (f : RuleFilter) :
       have i_valid : i < simpTheoremsArray'.fst.size := by
         simp_all +zetaDelta [Membership.mem, simpTheoremsArray'.snd]
       let (name, simpTheorems) := simpTheoremsArray'.fst[i]
-      if SimpTheorems.containsDecl simpTheorems decl then
-        let origin := .decl decl (inv := false)
+      -- Erase both the forward and the reverse (`←`) direction, mirroring
+      -- core's `SimpTheorems.erase` (see `GlobalRuleSet.erase`).
+      let fwd : Origin := .decl decl (inv := false)
+      let bwd : Origin := .decl decl (inv := true)
+      let eraseFwd := SimpTheorems.containsDecl simpTheorems decl
+      let eraseBwd := simpTheorems.isLemma bwd
+      if eraseFwd || eraseBwd then
+        let simpTheorems :=
+          if eraseFwd then simpTheorems.eraseCore fwd else simpTheorems
+        let simpTheorems :=
+          if eraseBwd then simpTheorems.eraseCore bwd else simpTheorems
         simpTheoremsArray' :=
-          ⟨simpTheoremsArray'.fst.set i
-            (name, simpTheorems.eraseCore origin),
+          ⟨simpTheoremsArray'.fst.set i (name, simpTheorems),
            by simp [simpTheoremsArray'.snd, Array.size_set]⟩
         anyErased := true
   let simpTheoremsArray := simpTheoremsArray'.fst
@@ -486,7 +505,7 @@ def applicableNormalizationRules (rs : LocalRuleSet) (fms : ForwardRuleMatches)
 
 def applicableUnsafeRulesWith (rs : LocalRuleSet) (fms : ForwardRuleMatches)
     (goal : MVarId) (include? : UnsafeRule → Bool) :
-    BaseM (Array (IndexMatchResult UnsafeRule)) := do
+    BaseM (Array (IndexMatchResult (UnsafeRule × α))) := do
   let opts ← getOptions
   let unsafeFwdRules := postprocessForwardMatchRules opts rs include? fms.unsafeRules
   let patInstMap ← rs.rulePatterns.getInGoal goal
@@ -495,12 +514,12 @@ def applicableUnsafeRulesWith (rs : LocalRuleSet) (fms : ForwardRuleMatches)
 
 @[inline, always_inline]
 def applicableUnsafeRules (rs : LocalRuleSet) (fms : ForwardRuleMatches)
-    (goal : MVarId) : BaseM (Array (IndexMatchResult UnsafeRule)) :=
+    (goal : MVarId) : BaseM (Array (IndexMatchResult (UnsafeRule × α))) :=
   rs.applicableUnsafeRulesWith fms goal (include? := λ _ => true)
 
 def applicableSafeRulesWith (rs : LocalRuleSet) (fms : ForwardRuleMatches)
     (goal : MVarId) (include? : SafeRule → Bool) :
-    BaseM (Array (IndexMatchResult SafeRule)) := do
+    BaseM (Array (IndexMatchResult (SafeRule × α))) := do
   let opts ← getOptions
   let safeFwdRules := postprocessForwardMatchRules opts rs include? fms.safeRules
   let patInstMap ← rs.rulePatterns.getInGoal goal
@@ -509,12 +528,12 @@ def applicableSafeRulesWith (rs : LocalRuleSet) (fms : ForwardRuleMatches)
 
 @[inline, always_inline]
 def applicableSafeRules (rs : LocalRuleSet) (fms : ForwardRuleMatches)
-    (goal : MVarId) : BaseM (Array (IndexMatchResult SafeRule)) :=
+    (goal : MVarId) : BaseM (Array (IndexMatchResult (SafeRule × α))) :=
   rs.applicableSafeRulesWith fms goal (include? := λ _ => true)
 
 def applicableForwardRulesWith (rs : LocalRuleSet) (e : Expr)
     (include? : ForwardRule → Bool) :
-    MetaM (Array (ForwardRule × PremiseIndex)) :=
+    MetaM (Array (ForwardRule × PremiseIndex)) := do
   withConstAesopTraceNode .forward (return m!"selected forward rules:") do
     let rules ← rs.forwardRules.get e
     let rules := rules.filter λ (rule, _) =>
@@ -543,7 +562,7 @@ private def postprocessPatSubstMap (rs : LocalRuleSet)
 
 def forwardRulePatternSubstsInExpr (rs : LocalRuleSet) (e : Expr) :
     BaseM (Array (ForwardRule × Substitution)) := do
-  withConstAesopTraceNode .forward (return m!"rule patterns in expr {e}:") do
+  withConstAesopTraceNode .forward (return m!"rule patterns in expr {e}") do
     let ms ← rs.rulePatterns.get e
     let ms := postprocessPatSubstMap rs ms
     aesop_trace[forward] do
@@ -553,7 +572,7 @@ def forwardRulePatternSubstsInExpr (rs : LocalRuleSet) (e : Expr) :
 
 def forwardRulePatternSubstsInLocalDecl (rs : LocalRuleSet) (ldecl : LocalDecl) :
     BaseM (Array (ForwardRule × Substitution)) := do
-  withConstAesopTraceNode .forward (return m!"rule patterns in hyp {ldecl.userName}:") do
+  withConstAesopTraceNode .forward (return m!"rule patterns in hyp {ldecl.userName}") do
     let ms ← rs.rulePatterns.getInLocalDecl ldecl
     let ms := postprocessPatSubstMap rs ms
     aesop_trace[forward] do
@@ -599,7 +618,7 @@ def mkLocalRuleSet (rss : Array (GlobalRuleSet × Name × Name))
       else
         Array.mkEmpty (rss.size + 1) |>.push ((`_, {}))
     simpTheoremsArrayNonempty := by split <;> simp
-    simprocsArrayNonempty := by split <;> simp
+    simprocsArrayNonempty := by simp
     localNormSimpRules := ∅
   }
   for (rs, simpExtName, simprocExtName) in rss do
