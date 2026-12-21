@@ -47,6 +47,17 @@ def matchesSimpTheorem? (f : RuleFilter) : Option Name :=
     none
 
 /--
+Returns the name of the simproc matched by `f`, if any. The condition is the
+same as for `matchesSimpTheorem?`: simprocs, like simp theorems, are erased
+with the `simp` builder and are always global.
+-/
+def matchesSimproc? (f : RuleFilter) : Option Name :=
+  if f.scope == .global && f.matchesBuilder .simp then
+    some f.name
+  else
+    none
+
+/--
 Returns the identifier of the local norm simp rule matched by `f`, if any.
 -/
 def matchesLocalNormSimpRule? (f : RuleFilter) : Option Name := Id.run do
