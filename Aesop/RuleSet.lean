@@ -409,9 +409,20 @@ def GlobalRuleSet.erase (rs : GlobalRuleSet) (f : RuleFilter) :
     GlobalRuleSet × Bool := Id.run do
   let (rs, anyErased) := rs.onBase (·.erase f)
   if let some decl := f.matchesSimpTheorem? then
-    if SimpTheorems.containsDecl rs.simpTheorems decl then
-      let simpTheorems := rs.simpTheorems.eraseCore (.decl decl (inv := false))
-      return ({ rs with simpTheorems := simpTheorems }, true)
+    -- Erase both the forward and the reverse (`←`) direction, mirroring core's
+    -- `SimpTheorems.erase`, which also erases the converse (cf. its handling
+    -- of `attribute [-simp]` after `attribute [simp ←]`).
+    let fwd : Origin := .decl decl (inv := false)
+    let bwd : Origin := .decl decl (inv := true)
+    let eraseFwd := SimpTheorems.containsDecl rs.simpTheorems decl
+    let eraseBwd := rs.simpTheorems.isLemma bwd
+    if eraseFwd || eraseBwd then
+      let mut simpTheorems := rs.simpTheorems
+      if eraseFwd then
+        simpTheorems := simpTheorems.eraseCore fwd
+      if eraseBwd then
+        simpTheorems := simpTheorems.eraseCore bwd
+      return ({ rs with simpTheorems }, true)
   return (rs, anyErased)
 
 def LocalRuleSet.erase (rs : LocalRuleSet) (f : RuleFilter) :
@@ -430,11 +441,19 @@ def LocalRuleSet.erase (rs : LocalRuleSet) (f : RuleFilter) :
       have i_valid : i < simpTheoremsArray'.fst.size := by
         simp_all +zetaDelta [Membership.mem, simpTheoremsArray'.snd]
       let (name, simpTheorems) := simpTheoremsArray'.fst[i]
-      if SimpTheorems.containsDecl simpTheorems decl then
-        let origin := .decl decl (inv := false)
+      -- Erase both the forward and the reverse (`←`) direction, mirroring
+      -- core's `SimpTheorems.erase` (see `GlobalRuleSet.erase`).
+      let fwd : Origin := .decl decl (inv := false)
+      let bwd : Origin := .decl decl (inv := true)
+      let eraseFwd := SimpTheorems.containsDecl simpTheorems decl
+      let eraseBwd := simpTheorems.isLemma bwd
+      if eraseFwd || eraseBwd then
+        let simpTheorems :=
+          if eraseFwd then simpTheorems.eraseCore fwd else simpTheorems
+        let simpTheorems :=
+          if eraseBwd then simpTheorems.eraseCore bwd else simpTheorems
         simpTheoremsArray' :=
-          ⟨simpTheoremsArray'.fst.set i
-            (name, simpTheorems.eraseCore origin),
+          ⟨simpTheoremsArray'.fst.set i (name, simpTheorems),
            by simp [simpTheoremsArray'.snd, Array.size_set]⟩
         anyErased := true
   let simpTheoremsArray := simpTheoremsArray'.fst
