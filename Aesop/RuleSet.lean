@@ -533,8 +533,7 @@ def applicableSafeRules (rs : LocalRuleSet) (fms : ForwardRuleMatches)
 
 def applicableForwardRulesWith (rs : LocalRuleSet) (e : Expr)
     (include? : ForwardRule → Bool) :
-    MetaM (Array (ForwardRule × PremiseIndex)) :=
-  do
+    MetaM (Array (ForwardRule × PremiseIndex)) := do
   withConstAesopTraceNode .forward (return m!"selected forward rules:") do
     let rules ← rs.forwardRules.get e
     let rules := rules.filter λ (rule, _) =>
@@ -619,7 +618,7 @@ def mkLocalRuleSet (rss : Array (GlobalRuleSet × Name × Name))
       else
         Array.mkEmpty (rss.size + 1) |>.push ((`_, {}))
     simpTheoremsArrayNonempty := by split <;> simp
-    simprocsArrayNonempty := by split <;> simp
+    simprocsArrayNonempty := by simp
     localNormSimpRules := ∅
   }
   for (rs, simpExtName, simprocExtName) in rss do
