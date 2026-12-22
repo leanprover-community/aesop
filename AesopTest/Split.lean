@@ -28,7 +28,7 @@ inductive MyEq (x : α) : α → Prop
   | rfl : MyEq x x
 
 @[aesop unsafe]
-def MyEq.elim : MyEq x y → x = y
+theorem MyEq.elim : MyEq x y → x = y
   | rfl => by rfl
 
 example (h : MyEq n (id' m)) : n = m := by

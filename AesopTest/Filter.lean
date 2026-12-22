@@ -54,7 +54,7 @@ theorem mem_filter : a ∈ filter p as ↔ a ∈ as ∧ p a := by
       cases h.1 with
       | head =>
         rw [filter_cons_true h.2]
-        constructor
+        constructor!
       | tail ha =>
         have : a ∈ filter p as := ih ⟨ha, h.2⟩
         by_cases hpa' : p a'

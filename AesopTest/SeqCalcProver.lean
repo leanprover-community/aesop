@@ -159,15 +159,15 @@ namespace Perm
 
 noncomputable section
 
-def sym {xs ys : List α} (perm : xs ↭ ys)
+theorem sym {xs ys : List α} (perm : xs ↭ ys)
   : ys ↭ xs := by
   induction perm <;> aesop
 
-def shift (v : α) (xs ys : List α)
+theorem shift (v : α) (xs ys : List α)
   : xs ++ v :: ys ↭ v :: xs ++ ys := by
   induction xs <;> aesop
 
-def map {xs ys : List α} (f : α → β) (perm : xs ↭ ys)
+theorem map {xs ys : List α} (f : α → β) (perm : xs ↭ ys)
   : xs.map f ↭ ys.map f := by
   induction perm <;> aesop
 
