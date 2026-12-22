@@ -466,9 +466,45 @@ def buildRule (c : RuleConfig) :
   let ruleSetMember ← builder.toRuleBuilder builderInput
   return (ruleSetMember, c.ruleSets.ruleSets)
 
+/-- The number of rules built by `buildDetachedRule` in the current module. -/
+initialize numDetachedRulesExt : EnvExtension Nat ←
+  registerEnvExtension (pure 0)
+
+/--
+Like `buildRule`, but the result does not depend on the rest of the source file.
+Otherwise almost any edit to the file would change its `.olean` file.
+
+A rule that is not given by the name of a declaration contains the syntax of its
+term and is named by `mkFreshId`. We therefore erase the source information of
+the stored syntax and use a name generator that only depends on the module and
+on the number of such rules before this one.
+-/
+def buildDetachedRule (c : RuleConfig) :
+    ElabM (LocalRuleSetMember × Array RuleSetName) := do
+  let some term := c.term?
+    | buildRule c
+  -- An identifier such as `foo.symm` need not be the name of a declaration.
+  let candidates ← show TermElabM _ from
+    resolveGlobalName term.raw.getId (enableLog := false)
+  if candidates.any (·.2.isEmpty) then
+    return ← buildRule c
+  let env ← getEnv
+  let n := numDetachedRulesExt.getState env
+  setEnv <| numDetachedRulesExt.modifyState env (· + 1)
+  -- The tactic builder stores a tactic block without elaborating it. Other terms
+  -- are elaborated first, and erased by `ElabRuleTerm.ofElaboratedTerm`.
+  let term : Term :=
+    if (matchByTactic? term).isSome then ⟨eraseSourceInfo term.raw⟩ else term
+  let ngen ← getNGen
+  try
+    setNGen { namePrefix := .num (`_aesop_rule ++ env.mainModule) n }
+    buildRule { c with term? := some term }
+  finally
+    setNGen ngen
+
 def buildGlobalRule (c : RuleConfig) :
     ElabM (GlobalRuleSetMember × Array RuleSetName) := do
-  let (m, rsNames) ← buildRule c
+  let (m, rsNames) ← buildDetachedRule c
   if let some m := m.toGlobalRuleSetMember? then
     return (m, rsNames)
   else
