@@ -18,7 +18,7 @@ class IsEmpty (α : Sort _) where
   false : α → False
 
 @[aesop safe forward]
-def IsEmpty.false' (h : IsEmpty α) (a : α) : False :=
+theorem IsEmpty.false' (h : IsEmpty α) (a : α) : False :=
   h.false a
 
 @[aesop safe constructors]
@@ -169,7 +169,7 @@ theorem subset_trans {l₁ l₂ l₃ : List α} : l₁ ⊆ l₂ → l₂ ⊆ l�
     | head =>
       apply h₂
       apply h₁
-      constructor
+      constructor!
     | tail _ hxs =>
       apply h₂
       apply h₁
