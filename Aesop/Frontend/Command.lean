@@ -96,7 +96,7 @@ elab_rules : command
         for name in names do
           if let some report ← evalStatsReport? name then
             logInfo $ report $ ← getStatsArray
-            break
+            return
         throwError "'{report}' is not a constant of type 'Aesop.StatsReport'"
 
 end Aesop.Frontend.Parser
