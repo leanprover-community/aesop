@@ -329,7 +329,7 @@ def runNormSteps (goal : MVarId) (steps : Array NormStep)
   let mut preSimpRules := ∅
   let mut postSimpRules := ∅
   let mut anySuccess := false
-  while iteration < maxIterations do
+  while maxIterations == 0 || iteration < maxIterations do
     if step.val == 0 then
       updateForwardState goal
       let rules ←
