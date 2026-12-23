@@ -20,3 +20,13 @@ theorem mem_spec {o : Option α} : a ∈ o ↔ o = some a := by
 
 #guard_msgs (drop info) in
 #aesop_stats
+
+#guard_msgs (drop info) in
+#aesop_stats default
+
+#guard_msgs (drop info) in
+#aesop_stats scripts
+
+/-- error: 'Nat' is not a constant of type 'Aesop.StatsReport' -/
+#guard_msgs in
+#aesop_stats Nat
