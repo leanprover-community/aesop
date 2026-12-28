@@ -602,9 +602,11 @@ def mkLocalRuleSet (rss : Array (GlobalRuleSet × Name × Name))
     simprocsArrayNonempty := by split <;> simp
     localNormSimpRules := ∅
   }
-  for (rs, simpExtName, simprocExtName) in rss do
+  for h : i in [:rss.size] do
+    let (rs, simpExtName, simprocExtName) := rss[i]
     result := { result with
-      toBaseRuleSet := result.toBaseRuleSet.merge rs.toBaseRuleSet
+      toBaseRuleSet :=
+        if i == 0 then rs.toBaseRuleSet else result.toBaseRuleSet.merge rs.toBaseRuleSet
       simpTheoremsArray :=
         result.simpTheoremsArray.push (simpExtName, rs.simpTheorems)
       simpTheoremsArrayNonempty := by simp
