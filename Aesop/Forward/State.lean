@@ -705,6 +705,9 @@ def update (goal : MVarId) (rs : RuleState) : BaseM (RuleState × Array ForwardR
   if ! rs.clusterStates.all (·.haveHypForEachSlot) then
     aesop_trace[forward] "skipping update since some cluster states cannot yet have complete matches"
     return (rs, #[])
+  if let .const _ := rs.rule.term then
+    if rs.clusterStates.all (·.slotQueues.all Array.isEmpty) then
+      return (rs, #[])
   goal.withContext do
   withNewMCtxDepth do
     let some ruleExpr ←
