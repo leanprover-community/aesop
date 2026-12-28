@@ -72,7 +72,9 @@ def insert (r : ForwardRule) (idx : ForwardIndex) : ForwardIndex := Id.run do
 Each returned pair `(r, i)` contains a rule `r` and the index `i` of the premise
 of `r` that likely unifies with `e`. -/
 def get (idx : ForwardIndex) (e : Expr) :
-    MetaM (Array (ForwardRule × PremiseIndex)) :=
+    MetaM (Array (ForwardRule × PremiseIndex)) := do
+  if idx.tree.root.isEmpty then
+    return #[]
   getUnify idx.tree e
 
 /-- Get the forward rule with the given rule name. -/
