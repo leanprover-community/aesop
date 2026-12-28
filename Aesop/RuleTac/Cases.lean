@@ -70,9 +70,9 @@ partial def cases (target : CasesTarget) (md : TransparencyMode)
       let mut newGoals := newGoals
       for h : i in [:goals.size] do
         let g := goals[i]
-        let newDiff ← diffGoals goal g.mvarId
         let mut excluded := excluded
         if isRecursiveType then
+          let newDiff ← diffGoals goal g.mvarId
           excluded := excluded.map λ fvarId =>
             if let .fvar fvarId' := g.subst.get fvarId then fvarId' else fvarId
           excluded := excluded ++ newDiff.addedFVars.toArray
