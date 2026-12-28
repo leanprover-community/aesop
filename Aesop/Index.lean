@@ -99,6 +99,8 @@ private def applicableByTargetRules (ri : Index α) (goal : MVarId)
     (include? : Rule α → Bool) :
     MetaM (Array (Rule α × Array IndexMatchLocation)) :=
   goal.withContext do
+    if ri.byTarget.root.isEmpty then
+      return #[]
     let rules ← getUnify ri.byTarget (← goal.getType)
     let mut rs := Array.mkEmpty rules.size
       -- Assumption: include? is true for most rules.
@@ -113,6 +115,8 @@ private def applicableByHypRules (ri : Index α) (goal : MVarId)
     (include? : Rule α → Bool) :
     MetaM (Array (Rule α × Array IndexMatchLocation)) :=
   goal.withContext do
+    if ri.byHyp.root.isEmpty then
+      return #[]
     let mut rs := #[]
     for localDecl in ← getLCtx do
       if localDecl.isImplementationDetail then
