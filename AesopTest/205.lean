@@ -18,9 +18,9 @@ info: Try this:
 
   [apply]     have fwd : R b y := sym h₃
     have fwd_1 : R a x := sym h₂
-    have fwd_2 : R x x := tran h₂ fwd_1
-    have fwd_3 : R a a := tran fwd_1 h₂
-    have fwd_4 : R b b := tran fwd h₃
+    have fwd_2 : R a a := tran fwd_1 h₂
+    have fwd_3 : R b b := tran fwd h₃
+    have fwd_4 : R x x := tran h₂ fwd_1
     have fwd_5 : R y y := tran h₃ fwd
     sorry
 ---
